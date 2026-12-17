@@ -1,8 +1,8 @@
 package coredevices.pebble.services
 
 import coredevices.util.transcription.WatchAudioArchive
-import io.rebble.libpebblecommon.connection.endpointmanager.audio.AudioFrameDecoder
-import io.rebble.libpebblecommon.connection.endpointmanager.audio.AudioPcmDecoder
+import io.rebble.libpebblecommon.voice.AudioFrameDecoder
+import io.rebble.libpebblecommon.voice.AudioPcmDecoder
 import io.rebble.libpebblecommon.voice.VoiceEncoderInfo
 
 /** Captures the same decoded bytes recognition receives, plus the untouched encoded frames. */
