@@ -1,6 +1,5 @@
 package io.rebble.libpebblecommon.database.entity
 
-import androidx.compose.runtime.Immutable
 import io.rebble.libpebblecommon.util.DataBuffer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -15,7 +14,6 @@ private val homeSwipeJson = Json { ignoreUnknownKeys = true }
 private val noApp = Uuid.parse("ffffffff-ffff-ffff-ffff-ffffffffffff")
 public val APP_LIST_UUID: Uuid = Uuid.parse("dec0424c-0625-4878-b1f2-147e57e83688")
 
-@Immutable
 @Serializable
 public data class HomeSwipeSettings(
     val up: QuickLaunchSetting = QuickLaunchSetting(false, null),
