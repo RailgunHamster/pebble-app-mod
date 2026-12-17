@@ -21,7 +21,7 @@ internal fun homeSwipePrefs(
 ): List<SettingsItem> {
     val settings = item.value ?: return listOf(SettingsItem(
         id = "homeSwipes.pending",
-        title = appText("Watchface swipe actions"),
+        title = SettingsText(appText("Watchface swipe actions")),
         topLevelType = TopLevelType.Watch,
         section = Section.QuickLaunch,
         isDebugSetting = false,
@@ -54,7 +54,7 @@ internal fun homeSwipePrefs(
                 ?: QuickLaunchOption(action.uuid, appText("Unavailable app") + " (${action.uuid.toString().take(8)})")
         basicSettingsDropdownItem(
             id = "homeSwipes.${direction.name}",
-            title = appText(direction.label),
+            title = SettingsText(appText(direction.label)),
             topLevelType = TopLevelType.Watch,
             section = Section.QuickLaunch,
             items = if (selected in choices) choices else choices + selected,

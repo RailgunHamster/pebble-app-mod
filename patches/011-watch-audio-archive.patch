@@ -1,8 +1,8 @@
 diff --git a/androidApp/src/main/AndroidManifest.xml b/androidApp/src/main/AndroidManifest.xml
-index 0e5b21f..51e2eab 100644
+index ef0588a..d4fd9a0 100644
 --- a/androidApp/src/main/AndroidManifest.xml
 +++ b/androidApp/src/main/AndroidManifest.xml
-@@ -260,5 +260,16 @@
+@@ -270,5 +270,16 @@
              android:process=":modrestart"
              android:theme="@android:style/Theme.Translucent.NoTitleBar"
              android:excludeFromRecents="true" />
@@ -20,8 +20,20 @@ index 0e5b21f..51e2eab 100644
      </application>
  </manifest>
 \ No newline at end of file
+diff --git a/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt b/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
+index bf77b0e..cb6a399 100644
+--- a/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
++++ b/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
+@@ -85,6 +85,7 @@ class MainApplication : Application(), SingletonImageLoader.Factory, Configurati
+         super.onCreate()
+         if (coredevices.coreapp.mod.ModRestartActivity.isRestartProcess()) return
+         coredevices.coreapp.mod.ModBackup.applyPendingImport(this)
++        coredevices.util.transcription.WatchAudioArchive.initialize(this)
+         if (AppContext(this).isDebugBuild()) {
+             Firebase.crashlytics.setCrashlyticsCollectionEnabled(false)
+         }
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
-index 0272a62..0406206 100644
+index 04b9ce0..e391f81 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
 @@ -36,9 +36,10 @@ class HybridTranscription(
@@ -46,30 +58,20 @@ index 0272a62..0406206 100644
                  remote = mode in setOf(coredevices.util.models.CactusSTTMode.RemoteOnly, coredevices.util.models.CactusSTTMode.RemoteFirst),
                  recognize = { pcm ->
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-index 1155a9b..e46c13d 100644
+index 1150c41..1a5cfea 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-@@ -618,6 +618,13 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
+@@ -1047,6 +1047,13 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                      topLevelType = TopLevelType.Phone, section = Section.General,
                      button = { ModDictationDraftButton(settings) },
                  ),
 +                if (platform == Platform.Android) basicSettingsActionItem(
-+                    title = "Original watch recordings",
-+                    description = "Listen to or export audio captured before speech recognition",
++                    title = SettingsText(appText("Original watch recordings")),
++                    description = SettingsText(appText("Listen to or export audio captured before speech recognition")),
 +                    topLevelType = TopLevelType.Phone,
 +                    section = Section.Speech,
 +                    action = { openWatchAudioRecordings(uiContext) },
 +                ) else null,
                  if (platform == Platform.Android) basicSettingsActionItem(
-                     title = "Backup and updates",
-                     description = "Export or import app settings and data",
-diff --git a/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt b/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
---- a/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
-+++ b/composeApp/src/androidMain/kotlin/coredevices/coreapp/MainApplication.kt
-@@ -69,5 +69,6 @@
-         super.onCreate()
-         if (coredevices.coreapp.mod.ModRestartActivity.isRestartProcess()) return
-         coredevices.coreapp.mod.ModBackup.applyPendingImport(this)
-+        coredevices.util.transcription.WatchAudioArchive.initialize(this)
-         if (AppContext(this).isDebugBuild()) {
-             Firebase.crashlytics.setCrashlyticsCollectionEnabled(false)
+                     title = SettingsText(appText("Backup and updates")),
+                     description = SettingsText(appText("Export or import app settings and data")),

@@ -1,8 +1,8 @@
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/audio/VoiceSessionManager.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/audio/VoiceSessionManager.kt
-index 6bad187..56b2ec3 100644
+index 67bcc1a..3fe0774 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/audio/VoiceSessionManager.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/audio/VoiceSessionManager.kt
-@@ -13,6 +13,11 @@ import io.rebble.libpebblecommon.packets.Sentence
+@@ -12,6 +12,11 @@ import io.rebble.libpebblecommon.packets.Sentence
  import io.rebble.libpebblecommon.packets.SessionSetupResult
  import io.rebble.libpebblecommon.packets.SessionType
  import io.rebble.libpebblecommon.packets.VoiceAttribute
@@ -14,7 +14,7 @@ index 6bad187..56b2ec3 100644
  import io.rebble.libpebblecommon.packets.VoiceAttributeType
  import io.rebble.libpebblecommon.permissions.AppPermissions
  import io.rebble.libpebblecommon.permissions.PermissionDecision
-@@ -59,7 +64,8 @@ class VoiceSessionManager(
+@@ -59,7 +64,8 @@ internal class VoiceSessionManager(
  
      data class CurrentSession (
          val request: VoiceService.SessionSetupRequest,
@@ -24,7 +24,7 @@ index 6bad187..56b2ec3 100644
      )
  
      private fun makeSetupResult(
-@@ -90,12 +96,19 @@ class VoiceSessionManager(
+@@ -90,12 +96,19 @@ internal class VoiceSessionManager(
          sessionId: UShort,
          result: Result,
          words: Iterable<TranscriptionWord>?,
@@ -45,7 +45,7 @@ index 6bad187..56b2ec3 100644
                  words?.let {
                      add(VoiceAttribute(
                          id = VoiceAttributeType.Transcription.value,
-@@ -114,7 +127,8 @@ class VoiceSessionManager(
+@@ -114,7 +127,8 @@ internal class VoiceSessionManager(
                          }
                      ))
                  }
@@ -55,7 +55,7 @@ index 6bad187..56b2ec3 100644
          ).apply {
              if (appUuid != Uuid.NIL) {
                  flags.set(1u) // Indicates app-initiated session
-@@ -199,6 +213,14 @@ class VoiceSessionManager(
+@@ -194,6 +208,14 @@ internal class VoiceSessionManager(
      }
  
      fun init() {
@@ -70,7 +70,7 @@ index 6bad187..56b2ec3 100644
          watchScope.launch {
              voiceService.sessionSetupRequests.flowOn(Dispatchers.IO).collectLatest { setupRequest ->
                  logger.i { "New voice session started: $setupRequest" }
-@@ -226,12 +248,13 @@ class VoiceSessionManager(
+@@ -221,12 +243,13 @@ internal class VoiceSessionManager(
                      ))
                      return@collectLatest
                  }
@@ -85,7 +85,7 @@ index 6bad187..56b2ec3 100644
                  } else {
                      logger.w { "Voice session requested, but speech recognition is disabled or not available" }
                      voiceService.send(makeSetupResult(
-@@ -243,16 +266,24 @@ class VoiceSessionManager(
+@@ -238,16 +261,24 @@ internal class VoiceSessionManager(
                  }
  
                  val resultCompletable = CompletableDeferred<TranscriptionResult>()
@@ -116,7 +116,7 @@ index 6bad187..56b2ec3 100644
                      throw e
                  } catch (e: Exception) {
                      logger.e(e) { "Error during transcription: ${e.message}" }
-@@ -271,7 +302,23 @@ class VoiceSessionManager(
+@@ -266,7 +297,23 @@ internal class VoiceSessionManager(
                      logger.w { "Audio frames not collected, sending audio stop packet" }
                      audioStreamService.send(AudioStream.StopTransfer(setupRequest.sessionId.toUShort()))
                  }
@@ -142,23 +142,23 @@ index 6bad187..56b2ec3 100644
                          sessionId = setupRequest.sessionId.toUShort(),
                          result = result.toProtocol(),
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
-index 3ce5eab..2471ea6 100644
+index e4715e0..a5d0840 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
-@@ -380,6 +380,7 @@ enum class ProtocolCapsFlag(val value: Int) {
+@@ -386,6 +386,7 @@ public enum class ProtocolCapsFlag(public val value: Int) {
      // PT2 extension bits; keep the upstream range available for future additions.
      SupportsTintedFont2bpp(60),
      SupportsCustomFontSystemEmoji(61),
 +    SupportsContinuousDictation(62),
      ;
  
-     companion object {
+     public companion object {
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/Voice.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/Voice.kt
-index b4a1af1..7a90d93 100644
+index 1f35638..a68f87f 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/Voice.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/Voice.kt
-@@ -27,6 +27,10 @@ sealed class OutgoingVoicePacket(command: VoiceCommand) :
- enum class VoiceCommand(val value: UByte) {
+@@ -27,6 +27,10 @@ internal sealed class OutgoingVoicePacket(command: VoiceCommand) :
+ internal enum class VoiceCommand(val value: UByte) {
      SessionSetup(0x01u),
      DictationResult(0x02u),
 +    DictationPartial(0x04u),
@@ -167,48 +167,48 @@ index b4a1af1..7a90d93 100644
 +    LiveCancel(0x07u),
  }
  
- class Word(confidence: UByte = 0u, data: String = "") : StructMappable() {
-@@ -51,6 +55,7 @@ enum class VoiceAttributeType(val value: UByte) {
+ internal class Word internal constructor(confidence: UByte = 0u, data: String = "") : StructMappable() {
+@@ -51,6 +55,7 @@ internal enum class VoiceAttributeType(val value: UByte) {
      SpeexEncoderInfo(0x01u),
      Transcription(0x02u),
      AppUuid(0x03u),
 +    LiveRevision(0x06u),
  }
  
- open class VoiceAttribute(id: UByte = 0u, content: StructMappable? = null) : StructMappable() {
-@@ -133,14 +138,29 @@ class AudioStreamSetupResult(result: Result, sessionId: UShort) : OutgoingVoiceP
-     val sessionId = SUShort(m, sessionId, endianness = Endian.Little)
+ public open class VoiceAttribute internal constructor(id: UByte = 0u, content: StructMappable? = null) : StructMappable() {
+@@ -133,14 +138,29 @@ internal class AudioStreamSetupResult(result: Result, sessionId: UShort) : Outgo
+     val sessionId: SUShort = SUShort(m, sessionId, endianness = Endian.Little)
  }
  
--class DictationResult(sessionId: UShort, result: Result, attributes: List<StructMappable>) : OutgoingVoicePacket(VoiceCommand.DictationResult) {
-+class DictationResult(sessionId: UShort, result: Result, attributes: List<StructMappable>, command: VoiceCommand = VoiceCommand.DictationResult) : OutgoingVoicePacket(command) {
-     val sessionId = SUShort(m, sessionId, endianness = Endian.Little)
-     val result = SUByte(m, result.value)
-     val attributeCount = SUByte(m, attributes.size.toUByte())
-     val attributes = SFixedList(m, attributes.size, attributes) { VoiceAttribute() }
+-internal class DictationResult(sessionId: UShort, result: Result, attributes: List<StructMappable>) : OutgoingVoicePacket(VoiceCommand.DictationResult) {
++internal class DictationResult(sessionId: UShort, result: Result, attributes: List<StructMappable>, command: VoiceCommand = VoiceCommand.DictationResult) : OutgoingVoicePacket(command) {
+     val sessionId: SUShort = SUShort(m, sessionId, endianness = Endian.Little)
+     val result: SUByte = SUByte(m, result.value)
+     val attributeCount: SUByte = SUByte(m, attributes.size.toUByte())
+     val attributes: SFixedList<StructMappable> = SFixedList(m, attributes.size, attributes) { VoiceAttribute() }
  }
  
-+class LiveDictationFinalChunk(session: UShort, offset: Int, total: Int, data: ByteArray, uuid: kotlin.uuid.Uuid) :
++internal class LiveDictationFinalChunk(session: UShort, offset: Int, total: Int, data: ByteArray, uuid: kotlin.uuid.Uuid) :
 +    OutgoingVoicePacket(VoiceCommand.LiveFinalChunk) {
-+    val sessionId = SUShort(m, session, endianness = Endian.Little)
-+    val offset = SUShort(m, offset.toUShort(), endianness = Endian.Little)
-+    val total = SUShort(m, total.toUShort(), endianness = Endian.Little)
-+    val length = SUShort(m, data.size.toUShort(), endianness = Endian.Little)
-+    val appUuid = SUUID(m, uuid)
-+    val data = SBytes(m, data.size, data.toUByteArray())
++    val sessionId: SUShort = SUShort(m, session, endianness = Endian.Little)
++    val offset: SUShort = SUShort(m, offset.toUShort(), endianness = Endian.Little)
++    val total: SUShort = SUShort(m, total.toUShort(), endianness = Endian.Little)
++    val length: SUShort = SUShort(m, data.size.toUShort(), endianness = Endian.Little)
++    val appUuid: SUUID = SUUID(m, uuid)
++    val data: SBytes = SBytes(m, data.size, data.toUByteArray())
 +}
 +
-+class LiveDictationCancel : IncomingVoicePacket() {
-+    val sessionId = SUShort(m, endianness = Endian.Little)
++internal class LiveDictationCancel : IncomingVoicePacket() {
++    val sessionId: SUShort = SUShort(m, endianness = Endian.Little)
 +}
 +
- fun voicePacketsRegister() {
+ internal fun voicePacketsRegister() {
 +    PacketRegistry.register(ProtocolEndpoint.VOICE_CONTROL, VoiceCommand.LiveCancel.value) { LiveDictationCancel() }
      PacketRegistry.register(ProtocolEndpoint.VOICE_CONTROL, VoiceCommand.SessionSetup.value) {
          SessionSetupCommand()
      }
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/services/VoiceService.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/services/VoiceService.kt
-index 2f3b485..fb89cd5 100644
+index a433c74..9b8010a 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/services/VoiceService.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/services/VoiceService.kt
 @@ -1,6 +1,7 @@
@@ -219,16 +219,16 @@ index 2f3b485..fb89cd5 100644
  import io.rebble.libpebblecommon.packets.OutgoingVoicePacket
  import io.rebble.libpebblecommon.packets.SessionSetupCommand
  import io.rebble.libpebblecommon.packets.SessionType
-@@ -14,6 +15,8 @@ import kotlin.uuid.Uuid
+@@ -15,6 +16,8 @@ import kotlin.uuid.Uuid
  
- class VoiceService(private val protocolHandler: PebbleProtocolHandler) : ProtocolService {
+ internal class VoiceService(private val protocolHandler: PebbleProtocolHandler) : ProtocolService {
  
-+    val sessionCancellations = protocolHandler.inboundMessages.filterIsInstance<LiveDictationCancel>().map { it.sessionId.get().toInt() }
++    val sessionCancellations: Flow<Int> = protocolHandler.inboundMessages.filterIsInstance<LiveDictationCancel>().map { it.sessionId.get().toInt() }
 +
-     val sessionSetupRequests = protocolHandler.inboundMessages
+     val sessionSetupRequests: Flow<VoiceService.SessionSetupRequest> = protocolHandler.inboundMessages
          .filterIsInstance<SessionSetupCommand>()
          .map {
-@@ -34,6 +37,7 @@ class VoiceService(private val protocolHandler: PebbleProtocolHandler) : Protoco
+@@ -35,6 +38,7 @@ internal class VoiceService(private val protocolHandler: PebbleProtocolHandler)
                  sessionType = SessionType.entries.first {
                          type -> type.value == it.sessionType.get()
                  },
@@ -236,7 +236,7 @@ index 2f3b485..fb89cd5 100644
                  encoderInfo = VoiceEncoderInfo.fromProtocol(it.attributes)
              )
          }
-@@ -47,5 +51,6 @@ class VoiceService(private val protocolHandler: PebbleProtocolHandler) : Protoco
+@@ -48,5 +52,6 @@ internal class VoiceService(private val protocolHandler: PebbleProtocolHandler)
          val sessionId: Int,
          val sessionType: SessionType,
          val encoderInfo: VoiceEncoderInfo?,
@@ -245,23 +245,23 @@ index 2f3b485..fb89cd5 100644
  }
 \ No newline at end of file
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/voice/TranscriptionProvider.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/voice/TranscriptionProvider.kt
-index 77b82de..51375bf 100644
+index c8d8453..a6a3da5 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/voice/TranscriptionProvider.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/voice/TranscriptionProvider.kt
-@@ -9,6 +9,11 @@ interface TranscriptionProvider {
+@@ -10,6 +10,11 @@ public interface TranscriptionProvider {
          audioFrames: Flow<UByteArray>,
          isNotificationReply: Boolean
      ): TranscriptionResult
-+    val supportsContinuous: Boolean get() = false
-+    suspend fun transcribeLive(
++    public val supportsContinuous: Boolean get() = false
++    public suspend fun transcribeLive(
 +        encoderInfo: VoiceEncoderInfo, audioFrames: Flow<UByteArray>, isNotificationReply: Boolean,
 +        onPreview: suspend (String) -> Unit,
 +    ): TranscriptionResult = transcribe(encoderInfo, audioFrames, isNotificationReply)
-     suspend fun canServeSession(): Boolean
+     public suspend fun canServeSession(): Boolean
  }
  
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
-index 89720b3..a130969 100644
+index c892c0d..04b9ce0 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/services/HybridTranscription.kt
 @@ -37,12 +37,49 @@ class HybridTranscription(
@@ -315,7 +315,7 @@ index 89720b3..a130969 100644
      override suspend fun transcribe(
          encoderInfo: VoiceEncoderInfo,
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/services/STTRouter.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/services/STTRouter.kt
-index a581e33..558b546 100644
+index 03c660e..ea0dba7 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/services/STTRouter.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/services/STTRouter.kt
 @@ -44,6 +44,12 @@ class STTRouter(
@@ -332,41 +332,43 @@ index a581e33..558b546 100644
          val mode = coreConfigFlow.value.sttConfig.mode
          return when (mode) {
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-index 59969fe..039609c 100644
+index 4326992..1150c41 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-@@ -548,4 +548,5 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
+@@ -1003,6 +1003,7 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
+     val preferredSources by libPebble.preferredSourcePlugins.collectAsState()
+ 
      val rawSettingsItems = remember(
 +            coredevices.util.transcription.ModDictationOptions.polish,
              AppLanguage.selected,
              AppLanguage.resolved(),
              libPebbleConfig,
-@@ -572,6 +573,19 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
+@@ -1033,6 +1034,19 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
                      onItemSelected = { AppLanguage.select(settings, it) },
                      itemText = { AppLanguage.label(it) },
                  ),
 +                basicSettingsToggleItem(
-+                    title = "Polish dictation text",
-+                    description = "Lightly edit the full text after finishing; requires a network connection",
++                    title = SettingsText(appText("Polish dictation text")),
++                    description = SettingsText(appText("Lightly edit the full text after finishing; requires a network connection")),
 +                    topLevelType = TopLevelType.Phone, section = Section.General,
 +                    checked = coredevices.util.transcription.ModDictationOptions.polish,
-+                    onCheckChanged = { coredevices.util.transcription.ModDictationOptions.select(settings,it) },
++                    onCheckChanged = { coredevices.util.transcription.ModDictationOptions.select(settings, it) },
 +                ),
 +                basicSettingsActionItem(
-+                    title = "Last dictation original",
-+                    description = "View or copy the original transcript before polishing",
++                    title = SettingsText(appText("Last dictation original")),
++                    description = SettingsText(appText("View or copy the original transcript before polishing")),
 +                    topLevelType = TopLevelType.Phone, section = Section.General,
 +                    button = { ModDictationDraftButton(settings) },
 +                ),
                  if (platform == Platform.Android) basicSettingsActionItem(
-                     title = "Backup and updates",
-                     description = "Export or import app settings and data",
+                     title = SettingsText(appText("Backup and updates")),
+                     description = SettingsText(appText("Export or import app settings and data")),
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/watchModule.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/watchModule.kt
-index c7ea490..02bf54a 100644
+index 953c6d2..7827501 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/watchModule.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/watchModule.kt
-@@ -255,6 +255,7 @@ val watchModule = module {
-             lazy { get<LibPebble3>() },
+@@ -283,6 +283,7 @@ val watchModule = module {
+             lazy { get<LibPebble>() },
              get(),
              get(),
 +            get(),

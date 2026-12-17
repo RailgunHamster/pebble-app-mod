@@ -1,5 +1,5 @@
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchPrefsScreen.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchPrefsScreen.kt
-index a7cf03e..f7f55c3 100644
+index ecd26f9..c49a287 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchPrefsScreen.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchPrefsScreen.kt
 @@ -12,6 +12,8 @@ import androidx.compose.material3.TimePicker
@@ -11,15 +11,16 @@ index a7cf03e..f7f55c3 100644
  import androidx.compose.runtime.collectAsState
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableStateOf
-@@ -107,26 +109,32 @@ fun watchPrefs(): List<SettingsItem> {
-     val coreConfig by coreConfigHolder.config.collectAsState()
+@@ -280,6 +282,7 @@ fun watchPrefs(): List<SettingsItem> {
+     }
      val weatherFetcher = koinInject<WeatherFetcher>()
      val quickLaunchOptions = quickLaunchOptions(libPebble)
 +    val homeSwipeScope = rememberCoroutineScope()
-     val mapped = remember(settings, quickLaunchOptions, coreConfig) {
+     val mapped = remember(settings, quickLaunchOptions, coreConfig, showHealthPrefs) {
          settings.inLayoutOrder()
              .hidePresetManagedBacklightPrefs()
-             .groupQuietTimeScheduleHours()
+@@ -288,20 +291,25 @@ fun watchPrefs(): List<SettingsItem> {
+             .groupScheduleHours()
              .hideUnusedBacklightColorPrefs(coreConfig.backlightColorAutoSunriseSunset)
              .flatMap { item ->
 -                val setting = when (val pref = item.pref) {
@@ -57,11 +58,20 @@ index a7cf03e..f7f55c3 100644
                  }
              }
      }
-@@ -176,6 +184,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
-     PrefLayout(QuicklaunchWatchPref.QlComboUpDown, Section.QuickLaunch),
-     PrefLayout(QuicklaunchWatchPref.QlSingleClickUp, Section.QuickLaunch),
-     PrefLayout(QuicklaunchWatchPref.QlSingleClickDown, Section.QuickLaunch),
+@@ -341,7 +349,7 @@ internal class PrefLayout(
+     val group: SettingsGroup? = null,
+     /** Its title under the group's heading. */
+     val title: StringResource? = null,
+-    val name: StringResource,
++    val name: StringResource? = null,
+     val description: StringResource? = null,
+ )
+ 
+@@ -355,6 +363,7 @@ internal val WATCH_PREF_LAYOUT: List<PrefLayout> = listOf(
+     PrefLayout(QuicklaunchWatchPref.QlComboUpDown, Section.QuickLaunch, name = Res.string.watch_pref_ql_combo_up_down),
+     PrefLayout(QuicklaunchWatchPref.QlSingleClickUp, Section.QuickLaunch, name = Res.string.watch_pref_ql_single_click_up),
+     PrefLayout(QuicklaunchWatchPref.QlSingleClickDown, Section.QuickLaunch, name = Res.string.watch_pref_ql_single_click_down),
 +    PrefLayout(HomeSwipeWatchPref.HomeSwipes, Section.QuickLaunch),
  
-     PrefLayout(EnumWatchPref.SystemTextSize, Section.Display),
-     PrefLayout(BoolWatchPref.Backlight, Section.Display, SettingsGroup.Backlight, "Enabled"),
+     PrefLayout(EnumWatchPref.SystemTextSize, Section.Display, name = Res.string.watch_pref_system_text_size),
+     PrefLayout(BoolWatchPref.Backlight, Section.Display, SettingsGroup.Backlight, title = UtilRes.string.enable, name = Res.string.watch_pref_backlight),

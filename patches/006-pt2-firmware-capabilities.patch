@@ -1,5 +1,5 @@
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/js/ActivePebbleWatchInfo.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/js/ActivePebbleWatchInfo.kt
-index 1f5c9e2..ae24761 100644
+index b7aa286..ca0ca6e 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/js/ActivePebbleWatchInfo.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/js/ActivePebbleWatchInfo.kt
 @@ -1,6 +1,7 @@
@@ -10,7 +10,7 @@ index 1f5c9e2..ae24761 100644
  import kotlinx.serialization.Serializable
  
  @Serializable
-@@ -8,7 +9,9 @@ data class ActivePebbleWatchInfo(
+@@ -8,7 +9,9 @@ internal data class ActivePebbleWatchInfo(
          val platform: String,
          val model: String,
          val language: String,
@@ -21,7 +21,7 @@ index 1f5c9e2..ae24761 100644
  ) {
      @Serializable
      data class FirmwareVersion(
-@@ -25,6 +28,8 @@ fun ActivePebbleWatchInfo.Companion.fromWatchInfo(watchInfo: WatchInfo): ActiveP
+@@ -25,6 +28,8 @@ internal fun ActivePebbleWatchInfo.Companion.fromWatchInfo(watchInfo: WatchInfo)
              platform = watchInfo.platform.watchType.codename,
              model = watchInfo.color.jsName,
              language = watchInfo.language,
@@ -31,16 +31,16 @@ index 1f5c9e2..ae24761 100644
                      major = fwVersion.major,
                      minor = fwVersion.minor,
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
-index c123e88..3ce5eab 100644
+index 30c1d06..e4715e0 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/packets/System.kt
-@@ -380,5 +380,8 @@ enum class ProtocolCapsFlag(val value: Int) {
--    ;
+@@ -383,6 +383,9 @@ public enum class ProtocolCapsFlag(public val value: Int) {
+     SupportsAppPermissions(27),
+     SupportsMultipleLanguagePacks(28),
+     SupportsWeatherDbSizedRecords(29),
 +    // PT2 extension bits; keep the upstream range available for future additions.
 +    SupportsTintedFont2bpp(60),
 +    SupportsCustomFontSystemEmoji(61),
-+    ;
+     ;
  
-     companion object {
-         fun makeFlags(flags: List<ProtocolCapsFlag>): UByteArray {
-             val bytes = UByteArray(8)
+     public companion object {

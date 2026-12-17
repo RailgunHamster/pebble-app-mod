@@ -1,28 +1,31 @@
 diff --git a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-index 642754d..65e0f5a 100644
+index ef69a1b..7fb9f49 100644
 --- a/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
 +++ b/pebble/src/commonMain/kotlin/coredevices/pebble/ui/WatchSettingsScreen.kt
-@@ -547,2 +547,4 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
--    val rawSettingsItems = remember(
-+    val rawSettingsItems = remember(
+@@ -1003,6 +1003,8 @@ fun rememberSettingsItemsState(navBarNav: NavBarNav?, snackbarDisplay: SnackbarD
+     val preferredSources by libPebble.preferredSourcePlugins.collectAsState()
+ 
+     val rawSettingsItems = remember(
 +            AppLanguage.selected,
 +            AppLanguage.resolved(),
              libPebbleConfig,
-@@ -2257,7 +2259,7 @@ fun WatchSettingsScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
- 
+             preferredSources,
+             debugOptionsEnabled,
+@@ -2898,7 +2900,7 @@ fun WatchSettingsScreen(navBarNav: NavBarNav, topBarParams: TopBarParams) {
          val listState = rememberLazyListState()
+         val settingsTitle = stringResource(Res.string.settings)
  
 -        LaunchedEffect(Unit) {
-+        LaunchedEffect(AppLanguage.selected, AppLanguage.resolved()) {
++        LaunchedEffect(AppLanguage.selected, AppLanguage.resolved(), settingsTitle) {
              topBarParams.searchAvailable(viewModel.searchState)
              topBarParams.actions { }
-             topBarParams.title("Settings")
-@@ -2505,7 +2507,7 @@ fun WatchSettingsCategoryScreen(
-     ) {
+             topBarParams.title(settingsTitle)
+@@ -3110,7 +3112,7 @@ fun WatchSettingsCategoryScreen(
          val state = rememberSettingsItemsState(navBarNav, topBarParams) ?: return
+         val sectionTitle = stringResource(section.title)
  
 -        LaunchedEffect(Unit) {
-+        LaunchedEffect(AppLanguage.selected, AppLanguage.resolved()) {
++        LaunchedEffect(AppLanguage.selected, AppLanguage.resolved(), sectionTitle) {
              topBarParams.searchAvailable(null)
              topBarParams.actions {}
-             topBarParams.title(section.title)
+             topBarParams.title(sectionTitle)

@@ -1,5 +1,5 @@
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/LibPebble.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/LibPebble.kt
-index 496a77b..7fea112 100644
+index f32dbf0..70af849 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/LibPebble.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/LibPebble.kt
 @@ -1,5 +1,7 @@
@@ -7,14 +7,14 @@ index 496a77b..7fea112 100644
  
 +import kotlinx.coroutines.flow.first
 +
- import androidx.compose.runtime.Stable
- import androidx.compose.ui.graphics.ImageBitmap
+ import io.rebble.libpebblecommon.chat.Chat
+ import io.rebble.libpebblecommon.chat.ChatManager
  import androidx.paging.PagingSource
-@@ -306,6 +308,14 @@ interface AnalyticsEvents {
- interface WatchPrefs {
-     val watchPrefs: Flow<List<WatchPreference<*>>>
-     fun setWatchPref(watchPref: WatchPreference<*>)
-+    suspend fun setHomeSwipe(
+@@ -355,6 +357,14 @@ public interface AnalyticsEvents {
+ public interface WatchPrefs {
+     public val watchPrefs: Flow<List<WatchPreference<*>>>
+     public fun setWatchPref(watchPref: WatchPreference<*>)
++    public suspend fun setHomeSwipe(
 +        direction: io.rebble.libpebblecommon.database.entity.HomeSwipeDirection,
 +        action: io.rebble.libpebblecommon.database.entity.QuickLaunchSetting,
 +    ) {
@@ -24,9 +24,9 @@ index 496a77b..7fea112 100644
 +    }
  }
  
- interface Watches {
+ public interface Watches {
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/blobdb/BlobDB.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/blobdb/BlobDB.kt
-index 93f516e..e07bb6b 100644
+index 4bd8f96..04802ba 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/blobdb/BlobDB.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/connection/endpointmanager/blobdb/BlobDB.kt
 @@ -1,5 +1,7 @@
@@ -37,8 +37,8 @@ index 93f516e..e07bb6b 100644
  import co.touchlab.kermit.Logger
  import com.russhwolf.settings.ExperimentalSettingsApi
  import com.russhwolf.settings.Settings
-@@ -187,8 +189,9 @@ class BlobDB(
-             notificationRuleDao = blobDatabases.getNotificationRuleDao(),
+@@ -200,8 +202,9 @@ internal class BlobDB(
+             strings = strings,
              libPebbleConfigFlow = libPebbleConfigFlow,
          )
 -        val deviceHasPreviouslySyncedSettings =
@@ -49,7 +49,7 @@ index 93f516e..e07bb6b 100644
          watchScope.launch {
              // Watch isn't sending a version response
              val blobDbVersion = if (capabilities.contains(ProtocolCapsFlag.SupportsBlobDbVersion)) {
-@@ -211,7 +214,7 @@ class BlobDB(
+@@ -224,7 +227,7 @@ internal class BlobDB(
                  }
              }
  
@@ -58,7 +58,7 @@ index 93f516e..e07bb6b 100644
                  if (blobDbVersion >= 1) {
                      // Request a full sync of watch prefs
                      val dirtyResponse = blobDBService.send(
-@@ -255,6 +258,12 @@ class BlobDB(
+@@ -268,6 +271,12 @@ internal class BlobDB(
              if (blobDbVersion >= 1) {
                  watchScope.launch {
                      blobDBService.syncCompletes.collect {
@@ -71,9 +71,9 @@ index 93f516e..e07bb6b 100644
                          databasesWhichWillSync.value -= it
                      }
                  }
-@@ -316,6 +325,9 @@ class BlobDB(
+@@ -339,6 +348,9 @@ internal class BlobDB(
+             database
          }
-     }
  
 +    private fun loadHomeSwipeSyncState() =
 +        settings.decodeValue("homeSwipeSettingsDiscoveredV1", HomeSwipeSettingsSyncState())
@@ -82,7 +82,7 @@ index 93f516e..e07bb6b 100644
          settings.decodeValue(PREF_KEY_DEVICES_HAVE_SYNCED_SETTINGS, DevicesWhichHaveSyncedSettings(emptySet()))
  
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/dao/WatchPrefDao.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/dao/WatchPrefDao.kt
-index 3d33236..cd6a9a5 100644
+index cc4d7fb..66ede86 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/dao/WatchPrefDao.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/dao/WatchPrefDao.kt
 @@ -8,6 +8,10 @@ import io.rebble.libpebblecommon.connection.WatchPrefs
@@ -99,7 +99,7 @@ index 3d33236..cd6a9a5 100644
 @@ -22,6 +26,14 @@ import kotlin.time.Clock
  
  @Dao
- interface WatchPrefRealDao : WatchPrefItemDao {
+ internal interface WatchPrefRealDao : WatchPrefItemDao {
 +    @Transaction
 +    suspend fun updateHomeSwipe(direction: HomeSwipeDirection, action: QuickLaunchSetting, timestamp: MillisecondInstant) {
 +        val pref = HomeSwipeWatchPref.HomeSwipes
@@ -111,7 +111,7 @@ index 3d33236..cd6a9a5 100644
      @Transaction
      override suspend fun handleWrite(write: DbWrite, transport: String, params: ValueParams): BlobResponse.BlobStatus {
          if (!params.libPebbleConfigFlow.value.watchConfig.enableWatchSettingsSync) {
-@@ -86,6 +98,10 @@ class RealWatchPrefs(
+@@ -86,6 +98,10 @@ internal class RealWatchPrefs(
          }
      }
  
@@ -123,10 +123,10 @@ index 3d33236..cd6a9a5 100644
          libPebbleCoroutineScope.launch {
              val item = watchPref.watchPrefItem(clock.now().asMillisecond())
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/entity/WatchPrefEntity.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/entity/WatchPrefEntity.kt
-index 4046b40..98a6e26 100644
+index 6557801..6c9b8bf 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/entity/WatchPrefEntity.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/database/entity/WatchPrefEntity.kt
-@@ -114,6 +114,8 @@ data class WatchPrefItem(
+@@ -119,6 +119,8 @@ internal data class WatchPrefItem(
                      }
                  }
  
@@ -135,7 +135,7 @@ index 4046b40..98a6e26 100644
                  WatchPrefType.TypeQuickLaunch -> {
                      val setting = QuickLaunchSetting.fromJson(value)
                      val struct = QLMappable(
-@@ -157,6 +159,7 @@ enum class WatchPrefType {
+@@ -162,6 +164,7 @@ public enum class WatchPrefType {
      TypeUInt16,
      TypeUInt32,
      TypeQuickLaunch,
@@ -143,15 +143,15 @@ index 4046b40..98a6e26 100644
      TypeColor,
      TypeSchedule,
  }
-@@ -240,6 +243,7 @@ sealed interface WatchPref<T> {
-     companion object {
-         fun enumeratePrefs(): List<WatchPref<*>> = BoolWatchPref.entries
+@@ -243,6 +246,7 @@ public sealed interface WatchPref<T> {
+     public companion object {
+         public fun enumeratePrefs(): List<WatchPref<*>> = BoolWatchPref.entries
              .plus(QuicklaunchWatchPref.entries)
 +            .plus(HomeSwipeWatchPref.entries)
              .plus(EnumWatchPref.entries)
              .plus(ColorWatchPref.entries)
              .plus(RgbColorWatchPref.entries)
-@@ -903,6 +907,8 @@ fun DbWrite.asWatchPrefItem(params: ValueParams): WatchPrefItem? {
+@@ -1055,6 +1059,8 @@ internal fun DbWrite.asWatchPrefItem(params: ValueParams): WatchPrefItem? {
                      toMinute = value[3].toInt(),
                  ).encode()
  
@@ -161,7 +161,7 @@ index 4046b40..98a6e26 100644
                      val struct = QLMappable().apply { fromBytes(DataBuffer(value)) }
                      val uuid = when (val u = struct.uuid.get()) {
 diff --git a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/plugin/WatchSettingsPlugin.kt b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/plugin/WatchSettingsPlugin.kt
-index 4fad391..9a8b9ca 100644
+index e64126d..ec9077b 100644
 --- a/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/plugin/WatchSettingsPlugin.kt
 +++ b/libpebble3/src/commonMain/kotlin/io/rebble/libpebblecommon/plugin/WatchSettingsPlugin.kt
 @@ -39,7 +39,8 @@ private enum class SettingKind(val item: String, val shape: String) {
@@ -174,7 +174,7 @@ index 4fad391..9a8b9ca 100644
      is BoolWatchPref -> SettingKind.Switch
      is NumberWatchPref -> SettingKind.Number
      is EnumWatchPref, is ColorWatchPref, is RgbColorWatchPref, is ScheduleWatchPref ->
-@@ -159,6 +160,7 @@ class WatchSettingsPlugin(
+@@ -160,6 +161,7 @@ internal class WatchSettingsPlugin(
      /** One shape: the one the setting actually is. */
      private fun value(preference: WatchPreference<*>): Map<String, JsonElement> =
          when (val pref = preference.pref) {
@@ -182,7 +182,7 @@ index 4fad391..9a8b9ca 100644
              is BoolWatchPref -> mapOf(
                  SourceShapeNames.BOOLEAN to
                      encode(BooleanShape(pref.castParent(preference).valueOrDefault()))
-@@ -219,6 +221,8 @@ class WatchSettingsPlugin(
+@@ -220,6 +222,8 @@ internal class WatchSettingsPlugin(
                      ?: return invalid(pref, value, "a time range like 22:00-07:00")
                  write(pref, schedule, schedule.encode())
              }
@@ -191,7 +191,7 @@ index 4fad391..9a8b9ca 100644
              is QuicklaunchWatchPref -> {
                  if (value.isBlank()) {
                      write(pref, QuickLaunchSetting(enabled = false, uuid = null), NOTHING)
-@@ -235,7 +239,7 @@ class WatchSettingsPlugin(
+@@ -236,7 +240,7 @@ internal class WatchSettingsPlugin(
          return ActionResult(
              ok = true,
              text = "${pref.displayName}: $reading",
